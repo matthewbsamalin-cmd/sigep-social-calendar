@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SigEp spring social calendar</title>
-<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, an endlessly scrolling row of glowing drink silhouettes (wine glasses, cocktails, beers, liquor bottles with the crest on their labels, cans, cases and red cups lettered with the chapter letters, with every eighth drink getting knocked over and spilling) under the header, DJ-deck style waveforms with beat grids, smooth glowing soundwaves flowing down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (repeating events shown subtly with the next upcoming date highlighted, event flyers shown in previews and cards) (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, upload a flyer image per event, and upload the crest.">
+<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, an endlessly scrolling row of glowing drink silhouettes (wine glasses, cocktails, beers, liquor bottles with the crest on their labels, cans, cases and red cups lettered with the chapter letters, with every eighth drink getting knocked over and spilling) under the header, DJ-deck style waveforms with beat grids, smooth glowing soundwaves flowing down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (days with events ringed in neon in the event color, repeating events shown subtly with the next upcoming date highlighted, event flyers shown in previews and cards) (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, upload a flyer image per event, and upload the crest.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -377,6 +377,13 @@ main.band>.wrap{position:relative;z-index:1}
 .ev.multi.cont.more{width:calc(100% + 16px)}
 .ev.multi.cont::before{display:none}
 .ev.multi.cont{padding-left:10px}
+/* neon ring on days with events */
+.day.has{box-shadow:inset 0 0 0 1.5px var(--dc),inset 0 0 18px color-mix(in srgb,var(--dc) 32%,transparent),inset 0 0 2px 2px color-mix(in srgb,var(--dc) 25%,transparent);border-radius:6px}
+.day.has .n{color:#fff;text-shadow:0 0 8px var(--dc)}
+.day.hasrep{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 45%,transparent),inset 0 0 12px color-mix(in srgb,var(--dc) 14%,transparent)}
+.day.hasrep .n{text-shadow:none;color:#cbbfd8}
+.day.today.has .n,.day.first.has .n{text-shadow:none}
+@media(max-width:700px){.day.has{box-shadow:inset 0 0 0 1.2px var(--dc),inset 0 0 10px color-mix(in srgb,var(--dc) 30%,transparent);border-radius:4px}.day.hasrep{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 40%,transparent)}}
 /* wide screens */
 @media(min-width:1800px){:root{--half:760px}.wrap{max-width:1520px}.day{min-height:150px}.ev{font-size:16px}.crowd{height:360px}.drinks{height:150px}.hero{padding-bottom:calc(56px + 156px)}}
 @media(min-width:2300px){:root{--half:900px}.wrap{max-width:1800px}.day{min-height:170px}.ev{font-size:17px}.calhead h2{font-size:52px}.crowd{height:430px}.drinks{height:172px}.hero{padding-bottom:calc(56px + 180px)}}
@@ -619,7 +626,9 @@ function renderGrid(){
     const d = new Date(start); d.setDate(start.getDate()+i);
     const k = ymd(d), out = d.getMonth()!==m;
     const cls = ['day', out?'out':'', d.getDay()>=5&&!out?'wk':'', k===START?'first':'', k===today?'today':''].join(' ');
-    h += `<div class="${cls}"><span class="n">${d.getDate()}</span>${k===START&&!out?'<span class="firstnote">First day</span>':''}` +
+    const evs = out ? [] : (byDay[k]||[]), lead = evs.find(x => !x.e.repeat) || evs.find(x => isNext(x.e)) || evs[0];
+    const ring = lead ? ` has${lead.e.repeat && !isNext(lead.e) ? ' hasrep' : ''}" style="--dc:var(--${lead.e.cat})` : '';
+    h += `<div class="${cls}${ring}"><span class="n">${d.getDate()}</span>${k===START&&!out?'<span class="firstnote">First day</span>':''}` +
       (out ? '' : (byDay[k]||[]).map(({e,i,L}) => `<button class="ev ${e.cat}${e.repeat?' rep':''}${isNext(e)?' nextrep':''}${L>1?' multi'+(i>0?' cont':'')+(i<L-1?' more':''):''}" type="button" data-open="${esc(e.id)}" title="${esc(e.title)}"><span class="t">${esc(e.title)}</span><small>${L>1&&i>0?`Day ${i+1} of ${L}`:esc(t12(e.start))}</small></button>`).join('')) + `</div>`;
   }
   $('grid').innerHTML = h;
