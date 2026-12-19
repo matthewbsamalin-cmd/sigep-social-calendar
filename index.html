@@ -286,9 +286,10 @@ footer{position:relative;overflow:hidden}footer .wrap{position:relative;z-index:
 /* side waves + crowd */
 main.band{position:relative;overflow:hidden}
 main.band>.wrap{position:relative;z-index:1}
-.wave.vert{top:0;bottom:0;width:max(calc((100% - 1240px)/2 - 12px),5vw);opacity:.5;
+.wave.vert{top:0;bottom:0;--gut:calc(50% - min(var(--half), 50% - max(5vw,16px)));width:min(170px,calc(var(--gut) - 10px));opacity:.55;
  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
-.wave.vert.l{left:0}.wave.vert.r{right:0}
+.wave.vert.l{left:auto;right:calc(100% - var(--gut) + 6px)}.wave.vert.r{right:auto;left:calc(100% - var(--gut) + 6px)}
+:root{--half:620px}
 @media(max-width:1000px){.wave.vert{display:none}}
 .crowd{position:relative;height:clamp(170px,22vw,290px);margin:-10px 0 14px;pointer-events:none;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
@@ -376,6 +377,9 @@ main.band>.wrap{position:relative;z-index:1}
 .ev.multi.cont.more{width:calc(100% + 16px)}
 .ev.multi.cont::before{display:none}
 .ev.multi.cont{padding-left:10px}
+/* wide screens */
+@media(min-width:1800px){:root{--half:760px}.wrap{max-width:1520px}.day{min-height:150px}.ev{font-size:16px}.crowd{height:360px}.drinks{height:150px}.hero{padding-bottom:calc(56px + 156px)}}
+@media(min-width:2300px){:root{--half:900px}.wrap{max-width:1800px}.day{min-height:170px}.ev{font-size:17px}.calhead h2{font-size:52px}.crowd{height:430px}.drinks{height:172px}.hero{padding-bottom:calc(56px + 180px)}}
 </style>
 </head>
 <body>
