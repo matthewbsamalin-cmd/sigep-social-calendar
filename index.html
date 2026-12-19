@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SigEp spring social calendar</title>
-<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines and animated soundwaves. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, and upload the crest.">
+<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, animated soundwaves running across and down both sides of the calendar, and a silhouetted crowd dancing under stage lights above the calendar. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, and upload the crest.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -280,6 +280,30 @@ footer{position:relative;overflow:hidden}footer .wrap{position:relative;z-index:
 }
 @keyframes wv{to{transform:translateX(-50%)}}
 @keyframes sc{from{transform:translateY(-140px)}to{transform:translateY(100vh)}}
+/* side waves + crowd */
+main.band{position:relative;overflow:hidden}
+main.band>.wrap{position:relative;z-index:1}
+.wave.vert{top:0;bottom:0;width:max(calc((100% - 1240px)/2 - 12px),5vw);opacity:.5;
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
+.wave.vert.l{left:0}.wave.vert.r{right:0}
+.wave.vert svg{width:100%;height:200%}
+@media(max-width:1000px){.wave.vert{display:none}}
+.crowd{position:relative;height:clamp(110px,15vw,190px);margin:-6px 0 18px;pointer-events:none;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.crowd svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.crowd .fig,.crowd .arm,.crowd .beam{transform-box:view-box}
+@media (prefers-reduced-motion:no-preference){
+ .wave.vert svg{animation:wvv var(--sp,12s) linear infinite}
+ .crowd .fig{animation:bob var(--d,.9s) ease-in-out var(--dl,0s) infinite alternate}
+ .crowd .arm{animation:swing var(--d,.9s) ease-in-out var(--dl,0s) infinite alternate}
+ .crowd .beam{animation:sway var(--d,6s) ease-in-out var(--dl,0s) infinite alternate}
+ .crowd .strobe{animation:strobe 2.4s steps(1) infinite}
+}
+@keyframes wvv{to{transform:translateY(-50%)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(var(--b,5px))}}
+@keyframes swing{from{transform:rotate(calc(var(--r,10deg) * -1))}to{transform:rotate(var(--r,10deg))}}
+@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes strobe{0%,100%{opacity:.0}48%{opacity:.5}52%{opacity:0}}
 /* multi-day */
 .ev.multi.cont{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-8px;width:calc(100% + 8px);border-left-color:transparent}
 .ev.multi.more{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-8px;width:calc(100% + 8px);border-right-color:transparent}
@@ -321,7 +345,10 @@ footer{position:relative;overflow:hidden}footer .wrap{position:relative;z-index:
 </section>
 
 <main class="band">
+ <div class="wave vert l" aria-hidden="true"></div>
+ <div class="wave vert r" aria-hidden="true"></div>
  <div class="wrap">
+  <div class="crowd" id="crowd" aria-hidden="true"></div>
   <div class="calhead">
    <h2 id="mname">January</h2>
    <div class="wave mini" aria-hidden="true"></div>
@@ -688,13 +715,83 @@ addEventListener('resize', hidePop);
   const path = (h, amp, waves, ph) => { let d = ''; for (let x=0; x<=W*2; x+=8){ const t = x/W*Math.PI*2*waves; const env = .55+.45*Math.sin(x/W*Math.PI*2*1.0+ph);
     const y = h/2 + Math.sin(t+ph)*amp*env + Math.sin(t*3+ph)*amp*.25; d += (x?'L':'M') + x + ' ' + y.toFixed(1); } return d; };
   let n = 0;
-  document.querySelectorAll('.wave').forEach(el => {
+  document.querySelectorAll('.wave:not(.vert)').forEach(el => {
     const h = 100, id = 'wg' + (n++), lines = el.classList.contains('mini') ? 3 : 4;
     let p = '';
     for (let i=0;i<lines;i++) p += `<path d="${path(h, 34 - i*7, 3 + i, i*1.3)}" stroke="url(#${id})" stroke-width="${i?1:1.6}" opacity="${1 - i*.2}"/>`;
     el.innerHTML = `<svg viewBox="0 0 ${W*2} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#ff2b52"/><stop offset=".25" stop-color="#a855f7"/><stop offset=".5" stop-color="#ff2b52"/><stop offset=".75" stop-color="#a855f7"/><stop offset="1" stop-color="#ff2b52"/></linearGradient></defs>${p}</svg>`;
     el.style.setProperty('--sp', (el.classList.contains('mini') ? 6 : el.classList.contains('foot') ? 14 : 11) + 's');
   });
+}
+
+/* vertical side waves */
+{
+  const H = 1200, w = 100;
+  const path = (amp, waves, ph) => { let d = ''; for (let y=0; y<=H*2; y+=8){ const t = y/H*Math.PI*2*waves; const env = .55+.45*Math.sin(y/H*Math.PI*2+ph);
+    const x = w/2 + Math.sin(t+ph)*amp*env + Math.sin(t*3+ph)*amp*.25; d += (y?'L':'M') + x.toFixed(1) + ' ' + y; } return d; };
+  document.querySelectorAll('.wave.vert').forEach((el, k) => {
+    const id = 'wv' + k; let p = '';
+    for (let i=0;i<4;i++) p += `<path d="${path(34 - i*7, 3 + i, i*1.3 + k*2)}" stroke="url(#${id})" stroke-width="${i?1:1.6}" opacity="${1 - i*.2}"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${H*2}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff2b52"/><stop offset=".25" stop-color="#a855f7"/><stop offset=".5" stop-color="#ff2b52"/><stop offset=".75" stop-color="#a855f7"/><stop offset="1" stop-color="#ff2b52"/></linearGradient></defs>${p}</svg>`;
+    el.style.setProperty('--sp', (k ? 16 : 13) + 's');
+    if (k) el.querySelector('svg').style.animationDirection = 'reverse';
+  });
+}
+/* dancing crowd */
+{
+  const el = document.getElementById('crowd');
+  if (el) {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const VW = 1200, VH = 190, G = VH + 4;
+    const f = n => n.toFixed(1);
+    const arm = (sx, sy, s, pose, side) => {
+      // pose: 0 straight up, 1 up-out V, 2 fist pump bent, 3 out to side, 4 down
+      const L = 22*s, d = side;
+      const P = [[[d*3, -L], [d*4, -2*L]], [[d*10, -L*.85], [d*20, -L*1.7]], [[d*14, -L*.3], [d*12, -L*1.3]], [[d*L*.95, -4*s], [d*L*1.8, -10*s]], [[d*6, L*.8], [d*8, L*1.5]]][pose];
+      return `M${f(sx)} ${f(sy)}L${f(sx+P[0][0]*(pose===3?1:s))} ${f(sy+P[0][1])}L${f(sx+P[1][0]*(pose===3?1:s))} ${f(sy+P[1][1])}`;
+    };
+    const fig = (x, s, col, row) => {
+      const lean = (rnd()-.5)*10*s, spread = (5 + rnd()*6)*s;
+      const hipY = G - 40*s, neckX = x + lean, neckY = G - 82*s, shY = neckY + 5*s;
+      const up = rnd(); const pL = up < .45 ? (rnd()<.5?0:1) : up < .7 ? 2 : up < .85 ? 3 : 4;
+      const pR = rnd() < .55 ? pL : [0,1,2,3,4][Math.floor(rnd()*5)];
+      const dur = (.42 + rnd()*.25).toFixed(2), dl = (-rnd()).toFixed(2);
+      const phone = row && rnd() < .22 && pR < 3;
+      let g = `<g class="fig" style="--d:${dur}s;--dl:${dl}s;--b:${f(4*s)}px">`;
+      g += `<path d="M${f(x-spread)} ${G}L${f(x-2*s)} ${f(hipY)}L${f(x+spread)} ${G}" stroke-width="${f(11*s)}"/>`;
+      g += `<path d="M${f(x-8*s)} ${f(hipY)}L${f(neckX-11*s)} ${f(shY)}Q${f(neckX)} ${f(neckY-3*s)} ${f(neckX+11*s)} ${f(shY)}L${f(x+8*s)} ${f(hipY)}Z" fill="${col}" stroke-width="${f(4*s)}"/>`;
+      g += `<circle cx="${f(neckX + lean*.3)}" cy="${f(neckY - 13*s)}" r="${f(11*s)}" fill="${col}" stroke="none"/>`;
+      for (const [side, pose] of [[-1, pL], [1, pR]]) {
+        const sx = neckX + side*6*s, r = (6 + rnd()*10).toFixed(0);
+        g += `<g class="arm" style="transform-origin:${f(sx)}px ${f(shY)}px;--d:${dur}s;--dl:${dl}s;--r:${side*r}deg"><path d="${arm(sx, shY, s, pose, side)}" stroke-width="${f(7.5*s)}"/>`;
+        if (phone && side === 1) { const m = arm(sx, shY, s, pose, side).match(/L([\d.-]+) ([\d.-]+)$/); g += `<rect x="${f(+m[1]-3*s)}" y="${f(+m[2]-9*s)}" width="${f(6*s)}" height="${f(9*s)}" rx="1" fill="#ffe9ff" stroke="none" opacity=".9" filter="url(#ph)"/>`; }
+        g += `</g>`;
+      }
+      return g + `</g>`;
+    };
+    let back = '', front = '';
+    for (let x = 10; x < VW; x += 26 + rnd()*22) back += fig(x, .72 + rnd()*.15, '#1c0d28', 0);
+    for (let x = 30; x < VW; x += 44 + rnd()*34) front += fig(x, 1 + rnd()*.22, '#06020a', 1);
+    let beams = '';
+    [[120,'bR'],[330,'bP'],[600,'bR'],[870,'bP'],[1080,'bR']].forEach(([bx, gr], i) => {
+      const w = 70 + rnd()*40;
+      beams += `<polygon class="beam" style="transform-origin:${bx}px -10px;--d:${(5+rnd()*4).toFixed(1)}s;--dl:${(-rnd()*6).toFixed(1)}s" points="${bx-4},-10 ${bx+4},-10 ${f(bx+w)},${G} ${f(bx-w)},${G}" fill="url(#${gr})"/>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMax slice"><defs>
+<linearGradient id="bR" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff2b52" stop-opacity="0"/><stop offset=".3" stop-color="#ff2b52" stop-opacity=".55"/><stop offset="1" stop-color="#ff2b52" stop-opacity="0"/></linearGradient>
+<linearGradient id="bP" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a855f7" stop-opacity="0"/><stop offset=".3" stop-color="#a855f7" stop-opacity=".55"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></linearGradient>
+<radialGradient id="cg" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#a855f7" stop-opacity=".45"/><stop offset=".5" stop-color="#ff2b52" stop-opacity=".18"/><stop offset="1" stop-color="#ff2b52" stop-opacity="0"/></radialGradient>
+<linearGradient id="fl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#09050f" stop-opacity="0"/><stop offset="1" stop-color="#09050f"/></linearGradient>
+<linearGradient id="bmg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/></linearGradient><mask id="bm" maskUnits="userSpaceOnUse" x="0" y="-20" width="${VW}" height="${VH+40}"><rect y="-20" width="${VW}" height="${VH+40}" fill="url(#bmg)"/></mask>
+<filter id="ph" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="${VW/2}" cy="${VH}" rx="${VW*.6}" ry="${VH*.95}" fill="url(#cg)"/>
+<g style="mix-blend-mode:screen" mask="url(#bm)">${beams}</g>
+<rect class="strobe" width="${VW}" height="${VH}" fill="#c9a6ff" opacity="0"/>
+<g stroke="#1c0d28" stroke-linecap="round" stroke-linejoin="round" fill="none">${back}</g>
+<g stroke="#06020a" stroke-linecap="round" stroke-linejoin="round" fill="none">${front}</g>
+<rect y="${VH-18}" width="${VW}" height="18" fill="url(#fl)"/></svg>`;
+  }
 }
 
 const nowM = MONTHS.findIndex(([y,m]) => { const t = new Date(); return t.getFullYear()===y && t.getMonth()===m; });
