@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SigEp spring social calendar</title>
-<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, DJ-deck style waveforms with beat grids running across and down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, and upload the crest.">
+<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, DJ-deck style waveforms with beat grids across the page, smooth glowing soundwaves flowing down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, and upload the crest.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -275,16 +275,18 @@ footer{position:relative;overflow:hidden}footer .wrap{position:relative;z-index:
 @media(max-width:700px){.calhead{flex-wrap:wrap}.wave.mini{display:none}.wave.big{height:110px}}
 @media (prefers-reduced-motion:no-preference){
  .wave canvas{animation:wvx var(--sp,10s) linear infinite}
- .wave.vert canvas{animation-name:wvy}
+ .wave.vert svg{animation:wvv var(--sp,12s) linear infinite}
  .scan::after{animation:sc 7s linear infinite}
 }
 @keyframes wvx{to{transform:translateX(calc(var(--tile,800px) * -1))}}
-@keyframes wvy{to{transform:translateY(calc(var(--tile,800px) * -1))}}
+@keyframes wvv{to{transform:translateY(-50%)}}
+.wave.vert svg{position:absolute;left:0;top:0;width:100%;height:200%;display:block}
+.wave.vert path{fill:none;vector-effect:non-scaling-stroke}
 @keyframes sc{from{transform:translateY(-140px)}to{transform:translateY(100vh)}}
 /* side waves + crowd */
 main.band{position:relative;overflow:hidden}
 main.band>.wrap{position:relative;z-index:1}
-.wave.vert{top:0;bottom:0;width:max(calc((100% - 1240px)/2 - 12px),5vw);opacity:.6;
+.wave.vert{top:0;bottom:0;width:max(calc((100% - 1240px)/2 - 12px),5vw);opacity:.5;
  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
 .wave.vert.l{left:0}.wave.vert.r{right:0}
 @media(max-width:1000px){.wave.vert{display:none}}
@@ -754,10 +756,24 @@ addEventListener('resize', hidePop);
     el.style.setProperty('--tile', tile + 'px');
     el.style.setProperty('--sp', (tile / 75).toFixed(2) + 's');
   };
-  const all = () => document.querySelectorAll('.wave').forEach((el, k) => draw(el, k + 1));
+  const all = () => document.querySelectorAll('.wave:not(.vert)').forEach((el, k) => draw(el, k + 1));
   all();
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(all, 200); });
 }
+/* vertical side waves */
+{
+  const H = 1200, w = 100;
+  const path = (amp, waves, ph) => { let d = ''; for (let y=0; y<=H*2; y+=8){ const t = y/H*Math.PI*2*waves; const env = .55+.45*Math.sin(y/H*Math.PI*2+ph);
+    const x = w/2 + Math.sin(t+ph)*amp*env + Math.sin(t*3+ph)*amp*.25; d += (y?'L':'M') + x.toFixed(1) + ' ' + y; } return d; };
+  document.querySelectorAll('.wave.vert').forEach((el, k) => {
+    const id = 'wv' + k; let p = '';
+    for (let i=0;i<4;i++) p += `<path d="${path(34 - i*7, 3 + i, i*1.3 + k*2)}" stroke="url(#${id})" stroke-width="${i?1:1.6}" opacity="${1 - i*.2}"/>`;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${H*2}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff2b52"/><stop offset=".25" stop-color="#a855f7"/><stop offset=".5" stop-color="#ff2b52"/><stop offset=".75" stop-color="#a855f7"/><stop offset="1" stop-color="#ff2b52"/></linearGradient></defs>${p}</svg>`;
+    el.style.setProperty('--sp', (k ? 16 : 13) + 's');
+    if (k) el.querySelector('svg').style.animationDirection = 'reverse';
+  });
+}
+
 /* crowd: silhouettes traced from posed 3D figures, seen from behind facing the stage */
 {
   const el = document.getElementById('crowd');
