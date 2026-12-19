@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SigEp spring social calendar</title>
-<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events and upload the crest.">
+<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest. Members browse a month grid of color-coded events (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, set events to repeat weekly, every two weeks or monthly, skip single dates, and upload the crest.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,7 @@
 --party:#1e9e55;--club:#f07a12;--bar:#f3c21f;--chapter:#7b4bb3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
@@ -217,6 +218,9 @@ form.ed .acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;justify-cont
   <label>Date<input id="f-date" type="date" required min="2027-01-01" max="2027-06-30"></label>
   <label>Starts<input id="f-start" type="time"></label>
   <label>Ends<input id="f-end" type="time"></label>
+  <label>Repeats<select id="f-rep"><option value="">Doesn't repeat</option><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Every month (same weekday)</option></select></label>
+  <label id="f-untilw">Until<input id="f-until" type="date" min="2027-01-01" max="2027-06-30"></label>
+  <p class="full" id="f-skipw" style="margin:0;font-size:14px;color:var(--mute)"><span id="f-skipped"></span> <button class="btn small ghost" type="button" id="f-restore">Restore skipped dates</button></p>
   <label class="full">Location<input id="f-loc" maxlength="120"></label>
   <label>Dress code<input id="f-dress" maxlength="80"></label>
   <label>Cost / cover<input id="f-cost" maxlength="60"></label>
@@ -264,7 +268,24 @@ const hide = new Set();
 let month = 0, chair = false;
 
 const today = ymd(new Date());
-const sorted = () => [...S.events].sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
+const END = '2027-06-30';
+const REP = {weekly:'Every week', biweekly:'Every 2 weeks', monthly:'Every month'};
+function expand(e){
+  if (!e.repeat) return [{...e, base:e}];
+  const out = [], until = e.until || END, st = pd(e.date), skip = new Set(e.skip||[]);
+  const add = d => { const k = ymd(d); if (k > until || k > END) return false; if (!skip.has(k)) out.push({...e, date:k, id:e.id+'-'+k.replace(/-/g,''), base:e}); return true; };
+  if (e.repeat === 'monthly'){
+    const nth = Math.ceil(st.getDate()/7), wd = st.getDay();
+    for (let k=0;k<12;k++){ const f = new Date(st.getFullYear(), st.getMonth()+k, 1); const d = new Date(f.getFullYear(), f.getMonth(), 1 + ((wd - f.getDay() + 7) % 7) + (nth-1)*7);
+      if (d.getMonth() !== f.getMonth()) continue; if (!add(d)) break; }
+  } else {
+    const step = e.repeat === 'biweekly' ? 14 : 7;
+    for (let i=0;i<60;i++){ const d = new Date(st.getFullYear(), st.getMonth(), st.getDate() + i*step); if (!add(d)) break; }
+  }
+  return out;
+}
+const sorted = () => S.events.flatMap(expand).sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
+const findOcc = id => sorted().find(x => x.id === id);
 
 const onGH = /\.github\.io$/i.test(location.hostname);
 function qrTarget(e){
@@ -316,7 +337,7 @@ function renderHead(){
   document.title = 'SigEp spring social calendar';
   $('samplenote').hidden = !S.sample;
   $('crest').innerHTML = S.crest && /^data:image\//.test(S.crest) ? `<img alt="Chapter crest" src="${esc(S.crest)}">` : crestSvg();
-  const counts = {}; S.events.forEach(e => counts[e.cat] = (counts[e.cat]||0)+1);
+  const counts = {}; sorted().forEach(e => counts[e.cat] = (counts[e.cat]||0)+1);
   $('legend').innerHTML = Object.entries(CATS).map(([k,v]) =>
     `<button class="chip" type="button" data-cat="${k}" aria-pressed="${!hide.has(k)}"><i class="${k}"></i>${v} <b>${counts[k]||0}</b></button>`).join('');
   const nx = sorted().find(e => e.date >= today && !hide.has(e.cat));
@@ -333,7 +354,7 @@ function renderHead(){
 
 function renderMonths(){
   $('months').innerHTML = MONTHS.map(([y,m],i) => {
-    const n = S.events.filter(e => { const d = pd(e.date); return d.getFullYear()===y && d.getMonth()===m; }).length;
+    const n = sorted().filter(e => { const d = pd(e.date); return d.getFullYear()===y && d.getMonth()===m; }).length;
     return `<button type="button" data-m="${i}" aria-current="${i===month}">${MN[m].slice(0,3)}<span>${n}</span></button>`;
   }).join('');
 }
@@ -364,10 +385,10 @@ function render(){ renderHead(); renderMonths(); renderGrid(); }
 
 function rows(e,a,b){ return [['Where',e.loc],['Dress',e.dress],['Cost',e.cost]].filter(r=>r[1]).map(([k,v])=>`<${a}>${k}</${a}><${b}>${esc(v)}</${b}>`).join(''); }
 function openEvent(id){
-  const e = S.events.find(x => x.id===id); if(!e) return;
+  const e = findOcc(id); if(!e) return;
   const tgt = qrTarget(e), q = qrSvg(tgt);
   $('pv').innerHTML = `<div class="pv-top ${e.cat}"><button class="x" type="button" data-close aria-label="Close">×</button>
-   <span class="tag" style="background:rgba(0,0,0,.2);color:inherit">${CATS[e.cat]}</span>
+   <span class="tag" style="background:rgba(0,0,0,.2);color:inherit">${CATS[e.cat]}</span>${e.repeat?` <span class="tag" style="background:rgba(0,0,0,.2);color:inherit">${REP[e.repeat]}</span>`:''}
    <h2>${esc(e.title)}</h2><div>${esc(when(e))}</div></div>
    <div class="pv-body"><dl>${rows(e,'dt','dd')}</dl>
    ${q ? `<div class="pv-qr"><div>${q}</div></div>` : '<div></div>'}
@@ -375,7 +396,8 @@ function openEvent(id){
    <div class="pv-act">
     ${okUrl(e.link) ? `<a class="btn" href="${esc(e.link)}" target="_blank" rel="noopener">Open link</a>` : ''}
     <a class="btn ghost" href="${esc(gcal(e))}" target="_blank" rel="noopener">Add to Google Calendar</a>
-    ${chair ? `<button class="btn ghost" type="button" data-edit="${esc(e.id)}">Edit</button>` : ''}
+    ${chair ? `<button class="btn ghost" type="button" data-edit="${esc(e.base.id)}">${e.repeat?'Edit series':'Edit'}</button>` : ''}
+    ${chair && e.repeat ? `<button class="btn ghost" type="button" data-skip="${esc(e.id)}">Skip this date</button>` : ''}
    </div></div>`;
   if (!$('pv').open) $('pv').showModal();
   if (location.hash !== '#ev-'+id) history.replaceState(null,'','#ev-'+id);
@@ -396,13 +418,25 @@ async function save(msg){
 function setChair(on){ chair = on; $('chair').classList.toggle('on', on); $('chairbtn').textContent = on ? 'Exit chair mode' : 'Chair mode'; }
 
 let editing = null;
+function syncRep(){
+  const r = $('f-rep').value, sk = (editing?.skip||[]).filter(Boolean);
+  $('f-untilw').hidden = !r;
+  $('f-skipw').hidden = !r || (!sk.length && !restore); $('f-restore').hidden = restore;
+  $('f-skipped').textContent = sk.length ? 'Skipped: ' + sk.sort().map(k => pd(k).toLocaleDateString('en-US',{month:'short',day:'numeric'})).join(', ') : '';
+}
+$('f-rep').addEventListener('change', syncRep);
+let restore = false;
+$('f-restore').addEventListener('click', () => { restore = true; $('f-skipped').textContent = 'Skipped dates come back when you save.'; $('f-restore').hidden = true; });
 function openEditor(id){
+  restore = false;
   editing = id ? S.events.find(e => e.id===id) : null;
   const e = editing || {cat:'party', date: MONTHS[month][0]+'-'+String(MONTHS[month][1]+1).padStart(2,'0')+'-01', start:'21:00'};
   $('edtitle').textContent = editing ? 'Edit event' : 'New event';
   $('f-title').value = e.title||''; $('f-cat').value = e.cat; $('f-date').value = e.date; $('f-start').value = e.start||''; $('f-end').value = e.end||'';
   $('f-loc').value = e.loc||''; $('f-dress').value = e.dress||''; $('f-cost').value = e.cost||''; $('f-link').value = e.link||''; $('f-desc').value = e.desc||'';
-  $('f-del').hidden = !editing;
+  $('f-rep').value = e.repeat||''; $('f-until').value = e.until||'';
+  syncRep();
+  $('f-del').hidden = !editing; $('f-del').textContent = e.repeat ? 'Delete series' : 'Delete';
   if ($('pv').open) $('pv').close();
   $('ed').showModal();
 }
@@ -410,16 +444,19 @@ $('edform').addEventListener('submit', ev => {
   ev.preventDefault();
   const link = $('f-link').value.trim();
   if (link && !okUrl(link)){ toast('Links need to start with https://'); return; }
+  const repeat = $('f-rep').value, until = repeat ? $('f-until').value : '';
+  if (until && until < $('f-date').value){ toast('"Until" has to be after the start date'); return; }
   const v = {cat:$('f-cat').value, title:$('f-title').value.trim(), date:$('f-date').value, start:$('f-start').value, end:$('f-end').value,
-    loc:$('f-loc').value.trim(), dress:$('f-dress').value.trim(), cost:$('f-cost').value.trim(), link, desc:$('f-desc').value.trim()};
+    loc:$('f-loc').value.trim(), dress:$('f-dress').value.trim(), cost:$('f-cost').value.trim(), link, desc:$('f-desc').value.trim(), repeat, until};
+  if (!repeat || restore) v.skip = [];
   if (editing) Object.assign(editing, v); else S.events.push({id:'e'+Date.now().toString(36), ...v});
   const d = pd(v.date); const mi = MONTHS.findIndex(([y,m]) => y===d.getFullYear() && m===d.getMonth()); if (mi>=0) month = mi;
   $('ed').close(); save(editing ? 'Event updated' : 'Event added');
 });
 $('f-del').addEventListener('click', () => { if (!editing) return; if ($('f-del').dataset.armed !== '1'){ $('f-del').dataset.armed='1'; $('f-del').textContent='Tap again to delete'; return; }
-  S.events = S.events.filter(e => e !== editing); $('f-del').dataset.armed=''; $('f-del').textContent='Delete'; $('ed').close(); save('Event deleted'); });
+  S.events = S.events.filter(e => e !== editing); $('f-del').dataset.armed=''; $('ed').close(); save(editing?.repeat ? 'Series deleted' : 'Event deleted'); });
 $('f-cancel').addEventListener('click', () => $('ed').close());
-$('ed').addEventListener('close', () => { $('f-del').dataset.armed=''; $('f-del').textContent='Delete'; });
+$('ed').addEventListener('close', () => { $('f-del').dataset.armed=''; });
 
 $('edhead').addEventListener('click', () => { $('h-chap').value=S.chap; $('h-title').value=S.title; $('h-sub').value=S.sub; $('h-sample').checked=!!S.sample; $('hd').showModal(); });
 $('h-cancel').addEventListener('click', () => $('hd').close());
@@ -448,6 +485,7 @@ document.addEventListener('click', ev => {
   const m = ev.target.closest('[data-m]'); if (m){ month = +m.dataset.m; renderMonths(); renderGrid(); return; }
   const c = ev.target.closest('[data-cat]'); if (c){ const k = c.dataset.cat; hide.has(k)?hide.delete(k):hide.add(k); render(); return; }
   const e = ev.target.closest('[data-edit]'); if (e){ openEditor(e.dataset.edit); return; }
+  const sk = ev.target.closest('[data-skip]'); if (sk){ const o = findOcc(sk.dataset.skip); if (o){ o.base.skip = [...(o.base.skip||[]), o.date]; $('pv').close(); save('Skipped ' + pd(o.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})); } return; }
   if (ev.target.closest('[data-close]') || ev.target === $('pv')) $('pv').close();
 });
 $('pv').addEventListener('close', () => { if (location.hash.startsWith('#ev-')) history.replaceState(null,'',location.pathname+location.search); });
@@ -455,16 +493,16 @@ document.addEventListener('keydown', ev => { if (ev.target.closest('input,textar
   if (ev.key==='ArrowRight' && month<MONTHS.length-1){ month++; renderMonths(); renderGrid(); }
   if (ev.key==='ArrowLeft' && month>0){ month--; renderMonths(); renderGrid(); } });
 
-function fromHash(){ const h = location.hash.slice(1); if (h.startsWith('ev-')){ const e = S.events.find(x => x.id===h.slice(3)); if (e){ const d = pd(e.date); const mi = MONTHS.findIndex(([y,m]) => y===d.getFullYear() && m===d.getMonth()); if (mi>=0) month = mi; render(); openEvent(e.id); } } }
+function fromHash(){ const h = location.hash.slice(1); if (h.startsWith('ev-')){ const e = findOcc(h.slice(3)); if (e){ const d = pd(e.date); const mi = MONTHS.findIndex(([y,m]) => y===d.getFullYear() && m===d.getMonth()); if (mi>=0) month = mi; render(); openEvent(e.id); } } }
 addEventListener('hashchange', fromHash);
 addEventListener('claude:export', e => e.detail.setRows('#agenda', sorted().map(x => ({Date: when(x), Type: CATS[x.cat], Event: x.title, Location: x.loc, Dress: x.dress, Cost: x.cost, Link: x.link, Details: x.desc}))));
 
 /* hover / focus preview */
 const pop = $('pop'); let popT = 0, popFor = null;
 function showPop(el){
-  const e = S.events.find(x => x.id === el.dataset.open); if (!e) return;
+  const e = findOcc(el.dataset.open); if (!e) return;
   const q = qrSvg(qrTarget(e));
-  pop.innerHTML = `<div class="ph ${e.cat}"><span>${CATS[e.cat]}</span><b>${esc(e.title)}</b><span>${esc(when(e))}</span></div>
+  pop.innerHTML = `<div class="ph ${e.cat}"><span>${CATS[e.cat]}${e.repeat?' · '+REP[e.repeat]:''}</span><b>${esc(e.title)}</b><span>${esc(when(e))}</span></div>
    <div class="pb"><div>${[['Where',e.loc],['Dress',e.dress],['Cost',e.cost]].filter(r=>r[1]).map(([k,v])=>`<p><em>${k}</em> ${esc(v)}</p>`).join('')}</div>
    ${q ? `<div class="q">${q}</div>` : '<div></div>'}
    </div>`;
