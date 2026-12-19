@@ -979,7 +979,7 @@ addEventListener('resize', hidePop);
     const t = reduce.matches ? 0 : (now - t0) / 1000, pos = t * SPEED;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const m0 = Math.floor(pos / strip);
-    for (let m = m0 - 1; m <= m0 + 1; m++) for (const L of lay) {
+    for (let m = m0 - 1; m <= m0 + Math.ceil(W / strip) + 1; m++) for (const L of lay) {
       const gx = L.cx * sc + m * strip - pos; // screen x of the item's centre
       if (gx < -260 || gx > W + 260) continue;
       const {cv: im, ax, ay, d} = L.sp; const base = H - 3;
