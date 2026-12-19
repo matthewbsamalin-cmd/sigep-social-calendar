@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SigEp spring social calendar</title>
-<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, an endlessly scrolling row of glowing drink silhouettes (wine glasses, cocktails, beers, liquor bottles, cans and cases) under the header, DJ-deck style waveforms with beat grids, smooth glowing soundwaves flowing down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (repeating events shown subtly with the next upcoming date highlighted, event flyers shown in previews and cards) (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, upload a flyer image per event, and upload the crest.">
+<meta name="claude:search" content="A fraternity social calendar app for the spring semester, in deep red and purple with a crest, on a dark futuristic backdrop with glowing accents, glass panels, scanlines, an endlessly scrolling row of glowing drink silhouettes (wine glasses, cocktails, beers, liquor bottles with the crest on their labels, cans, cases and red cups lettered with the chapter letters, with every eighth drink getting knocked over and spilling) under the header, DJ-deck style waveforms with beat grids, smooth glowing soundwaves flowing down both sides of the calendar, and a close-up, backlit crowd of realistic dancing silhouettes under stage lights above the calendar. Members browse a month grid of color-coded events (repeating events shown subtly with the next upcoming date highlighted, event flyers shown in previews and cards) (parties and mixers in green, clubs in orange, bars in yellow, chapter events in purple); hovering an event pops up a quick preview with its QR code, and clicking opens full details. The social chair can add, edit and delete events, make events span up to a week, set events to repeat weekly, every two weeks or monthly, skip single dates, turn the QR code off for any event, upload a flyer image per event, and upload the crest.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -347,8 +347,6 @@ main.band>.wrap{position:relative;z-index:1}
 .drinks{position:absolute;left:0;right:0;bottom:0;height:128px;overflow:hidden;pointer-events:none;z-index:0;
  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .drinks canvas{position:absolute;left:0;bottom:0;display:block}
-@media (prefers-reduced-motion:no-preference){.drinks canvas{animation:drk var(--sp,60s) linear infinite}}
-@keyframes drk{to{transform:translateX(calc(var(--strip,2000px) * -1))}}
 @media(max-width:700px){.hero{padding-bottom:calc(28px + 104px)}.drinks{height:100px}}
 /* bigger calendar text */
 .ev{font-size:15px;line-height:1.3}
@@ -872,10 +870,9 @@ addEventListener('resize', hidePop);
   });
 }
 
-/* drinks marquee: silhouettes of glasses, bottles, cans and cases */
+/* drinks marquee: silhouettes of glasses, bottles, cans and cases; every 8th one gets knocked over */
 {
   const host = document.getElementById('drinks');
-  // half-width profiles from the base (y=0) up, in px; mirrored into a solid silhouette
   const P = {
     wine:[[17,0],[17,2.5],[4,4],[2,8],[2,34],[5,38],[13,44],[18,54],[19,64],[17,76],[16,80]],
     flute:[[14,0],[14,2.5],[3,4],[1.8,10],[1.8,38],[4,42],[8,50],[10,62],[10.5,78],[10,92]],
@@ -897,70 +894,125 @@ addEventListener('resize', hidePop);
     can:[[14,0],[15.5,3],[15.5,48],[13,52.5],[13,54]],
     slim:[[10,0],[11,2.5],[11,58],[9.5,61.5],[9.5,63]],
   };
-  const prof = (pts, cx) => { let d = ''; pts.forEach(([x,y],i) => d += (i?'L':'M') + (cx+x) + ' ' + (-y)); for (let i=pts.length-1;i>=0;i--) d += 'L' + (cx-pts[i][0]) + ' ' + (-pts[i][1]); return d + 'Z'; };
-  // extras: [kind, ...]
+  const CREST = {wineb:[38,26], champ:[36,28], whisky:[36,34], vodka:[42,28], tequila:[22,34]}; // [label centre height, label width]
+  const BEER = '#e9a21b';
   const ITEMS = [
-    {p:'wine', liq:[54,'#c0143c']}, {p:'beerb'}, {p:'rocks', liq:[30,'#d98a1c'], x:'ice'}, {p:'champ'},
-    {p:'high', liq:[66,'#ff4d6d'], x:'straw'}, {p:'can'}, {p:'martini', liq:[70,'#cfe3ff'], x:'olive'}, {p:'whisky'},
-    {case:'rack'}, {p:'flute', liq:[80,'#ffd23f']}, {p:'pint', liq:[72,'#e9a21b'], x:'foam'}, {p:'tequila'},
-    {p:'solo', x:'solo'}, {p:'slim'}, {p:'shot', liq:[26,'#ffd23f']}, {p:'shot', liq:[26,'#a855f7']}, {p:'vodka'},
-    {p:'marg', liq:[66,'#25d978'], x:'lime'}, {p:'mug', liq:[64,'#e9a21b'], x:'mug'}, {p:'wineb'}, {six:true},
-    {p:'coupe', liq:[58,'#ff2b52'], x:'cherry'}, {p:'can'}, {p:'can'}, {p:'beerb'}, {p:'champ'}, {p:'wine', liq:[54,'#a855f7']},
+    {p:'wine', liq:[54,'#c0143c']}, {p:'beerb', spill:BEER}, {p:'rocks', liq:[30,'#d98a1c'], x:'ice'}, {p:'solo', tip:1, spill:BEER},
+    {p:'champ'}, {p:'high', liq:[66,'#ff4d6d'], x:'straw'}, {p:'can'}, {p:'martini', liq:[70,'#cfe3ff'], x:'olive'},
+    {p:'whisky'}, {box:'rack'}, {p:'flute', liq:[80,'#ffd23f']}, {p:'pint', liq:[72,BEER], x:'foam', tip:1},
+    {p:'tequila'}, {p:'solo'}, {p:'slim'}, {p:'shot', liq:[26,'#ffd23f']}, {p:'shot', liq:[26,'#a855f7']},
+    {p:'vodka'}, {p:'marg', liq:[66,'#25d978'], x:'lime'}, {p:'beerb', tip:1, spill:BEER}, {p:'mug', liq:[64,BEER], x:'mug'},
+    {p:'wineb'}, {box:'six'}, {p:'coupe', liq:[58,'#ff2b52'], x:'cherry'}, {p:'solo'}, {p:'can'}, {p:'champ'},
+    {p:'wine', liq:[54,'#c0143c'], tip:1}, {p:'can'}, {p:'solo'}, {p:'whisky'},
   ];
-  const draw = () => {
+  const prof = (pts, cx) => { let d = ''; pts.forEach(([x,y],i) => d += (i?'L':'M') + (cx+x) + ' ' + (-y)); for (let i=pts.length-1;i>=0;i--) d += 'L' + (cx-pts[i][0]) + ' ' + (-pts[i][1]); return d + 'Z'; };
+  let crestImg = null;
+  const shapesOf = it => {
+    const out = []; const add = (d, eo) => out.push([new Path2D(d), eo]);
+    if (it.box === 'rack'){ const w = 112, h = 46, l = -w/2;
+      add(`M${l} 0L${l+w} 0L${l+w} ${-h}L${l} ${-h}Z M-14 ${-h+7}a14 5 0 1 0 28 0a14 5 0 1 0 -28 0Z M${l+12} -12L${l+w-12} -12L${l+w-12} -26L${l+12} -26Z`, true); }
+    else if (it.box === 'six'){ for (const dx of [-18, 0, 18]) add(prof(P.beerb.map(([a,b]) => [a*.78, b*.82]), dx));
+      add(`M-34 0L34 0L34 -40L6 -40L6 -52L-6 -52L-6 -40L-34 -40Z M-4 -48L4 -48L4 -43L-4 -43Z`, true); }
+    else {
+      add(prof(P[it.p], 0));
+      const top = P[it.p][P[it.p].length-1], ty = -top[1], tw = top[0];
+      if (it.x === 'straw') add(`M4 ${ty+30}L7 ${ty+30}L16 ${ty-22}L13 ${ty-22}Z M${-tw-6} ${ty+4}a9 9 0 0 1 14 -8L${-tw+5} ${ty+4}Z`);
+      if (it.x === 'olive') add(`M-12 ${ty+30}L12 ${ty-6}L13.5 ${ty-5}L-10.5 ${ty+31}Z M2 ${ty+16}a5 5 0 1 0 0.1 0Z`);
+      if (it.x === 'lime') add(`M${tw-14} ${ty+1}a13 13 0 0 1 22 -12L${tw+4} ${ty+1}Z`);
+      if (it.x === 'cherry') add(`M6 ${ty-4}a5 5 0 1 0 0.1 0Z M8 ${ty-8}Q12 ${ty-20} 20 ${ty-24}L21 ${ty-23}Q13 ${ty-19} 9.5 ${ty-8}Z`);
+      if (it.x === 'ice') add(`M-12 ${ty+6}L1 ${ty-6}L11 ${ty+4}L-2 ${ty+14}Z`);
+      if (it.x === 'foam') add(`M${-tw} ${ty+2}q0 -9 8 -9q3 -6 10 -4q6 -6 13 0q9 -2 11 7q2 3 0 6Z`);
+      if (it.x === 'mug') add(`M${tw-2} ${ty+12}q22 0 22 22q0 22 -22 22L${tw-2} ${ty+47}q14 0 14 -13q0 -14 -14 -14Z M${-tw-1} ${ty+2}q0 -10 9 -9q5 -7 13 -2q8 -6 13 1q8 -3 9 10Z`);
+    }
+    return out;
+  };
+  const dims = it => {
+    if (it.box === 'rack') return {hw:56, h:52, bw:56};
+    if (it.box === 'six') return {hw:34, h:84, bw:34};
+    const pr = P[it.p]; return {hw: Math.max(...pr.map(q => q[0])) + (it.x === 'mug' ? 22 : 0), h: Math.max(...pr.map(q => q[1])) + (it.x === 'foam' || it.x === 'mug' ? 10 : 0), bw: pr[0][0]};
+  };
+  // pre-render every item once, glow included, so each frame is just image copies
+  const sprite = (it, i, sc, dpr) => {
+    const d = dims(it), pad = 16, k = sc * dpr;
+    const cv = document.createElement('canvas'); cv.width = Math.ceil((d.hw*2 + pad*2) * k); cv.height = Math.ceil((d.h + 30 + pad) * k);
+    const c = cv.getContext('2d'); const ax = d.hw + pad, ay = d.h + 30;
+    c.setTransform(k, 0, 0, k, ax*k, ay*k);
+    const rim = it.p === 'solo' ? '#ff2b52' : i % 2 ? '#ff2b52' : '#b46bff';
+    const shapes = shapesOf(it);
+    const g = c.createLinearGradient(0, -d.h, 0, 0); g.addColorStop(0, it.p === 'solo' ? '#3a0a18' : '#22102f'); g.addColorStop(1, it.p === 'solo' ? '#12030a' : '#06020b');
+    c.fillStyle = g; for (const [p, eo] of shapes) c.fill(p, eo ? 'evenodd' : 'nonzero');
+    if (it.liq){ c.save(); c.clip(shapes[0][0]); c.globalAlpha = .26; c.fillStyle = it.liq[1]; c.fillRect(-40, -it.liq[0], 80, it.liq[0] - 6); c.globalAlpha = .7; c.fillRect(-40, -it.liq[0], 80, 1.2); c.restore(); }
+    if (it.p === 'solo'){ // the classic ridges + chapter letters
+      c.save(); c.clip(shapes[0][0]); c.strokeStyle = 'rgba(255,43,82,.55)'; c.lineWidth = 1.2;
+      for (const y of [-9, -14, -55]) { c.beginPath(); c.moveTo(-30, y); c.lineTo(30, y); c.stroke(); }
+      c.font = '800 13px Archivo, Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.shadowColor = '#ff2b52'; c.shadowBlur = 6 * dpr; c.fillStyle = '#ffe3ea'; c.fillText('ΣΦΕ', 0, -34); c.restore();
+    }
+    if (CREST[it.p] && crestImg){ const [cy, w] = CREST[it.p], h = w * crestImg.height / crestImg.width;
+      c.save(); c.clip(shapes[0][0]); c.shadowColor = 'rgba(255,210,63,.5)'; c.shadowBlur = 6 * dpr; c.drawImage(crestImg, -w/2, -cy - h/2, w, h); c.restore(); }
+    c.lineWidth = 1.3; c.strokeStyle = rim; c.shadowColor = rim; c.shadowBlur = 10 * dpr; c.lineJoin = 'round';
+    for (const [p] of shapes) c.stroke(p);
+    return {cv, ax, ay, d, rim, spill: it.spill || (it.liq && it.liq[1]) || BEER};
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let S2 = null, cv = null, ctx = null, run = false, raf = 0, t0 = performance.now();
+  const SPEED = 38; // px per second
+  const build = () => {
     if (!host) return;
     const H = host.clientHeight, W = host.clientWidth; if (!H || !W) return;
-    if (host.dataset.k === W + 'x' + H) return; host.dataset.k = W + 'x' + H;
-    const sc = (H - 8) / 132, gap = 30;
-    // lay out one strip
+    const dpr = Math.min(devicePixelRatio || 1, 2), sc = (H - 8) / 132, gap = 30;
     let x = 24; const lay = [];
-    ITEMS.forEach((it, i) => {
-      const w = it.case ? 112 : it.six ? 70 : Math.max(...P[it.p].map(q => q[0])) * 2 + (it.x === 'mug' ? 16 : 0);
-      lay.push({it, cx: x + w/2, i}); x += w + gap;
-    });
-    const strip = Math.ceil(x * sc);
-    const len = strip + W + 40, dpr = Math.min(devicePixelRatio || 1, 2);
-    const cv = document.createElement('canvas'); cv.width = Math.ceil(len * dpr); cv.height = Math.ceil(H * dpr);
-    cv.style.width = len + 'px'; cv.style.height = H + 'px';
-    const c = cv.getContext('2d');
-    const fillG = c.createLinearGradient(0, 0, 0, H); fillG.addColorStop(0, '#22102f'); fillG.addColorStop(1, '#06020b');
-    const one = (ox, {it, cx, i}) => {
-      c.setTransform(dpr*sc, 0, 0, dpr*sc, dpr*(ox), dpr*(H - 3));
-      const rim = i % 2 ? '#ff2b52' : '#b46bff';
-      const shapes = []; // [Path2D, evenodd?]
-      const add = (d, eo) => shapes.push([new Path2D(d), eo]);
-      if (it.case){ const w = 112, h = 46, l = cx - w/2;
-        add(`M${l} 0L${l+w} 0L${l+w} ${-h}L${l} ${-h}Z M${cx-14} ${-h+7}a14 5 0 1 0 28 0a14 5 0 1 0 -28 0Z M${l+12} -12L${l+w-12} -12L${l+w-12} -26L${l+12} -26Z`, true); }
-      else if (it.six){ for (const dx of [-18, 0, 18]) add(prof(P.beerb.map(([a,b]) => [a*.78, b*.82]), cx+dx));
-        add(`M${cx-34} 0L${cx+34} 0L${cx+34} -40L${cx+6} -40L${cx+6} -52L${cx-6} -52L${cx-6} -40L${cx-34} -40Z M${cx-4} -48L${cx+4} -48L${cx+4} -43L${cx-4} -43Z`, true); }
-      else {
-        add(prof(P[it.p], cx));
-        const top = P[it.p][P[it.p].length-1], ty = -top[1], tw = top[0];
-        if (it.x === 'straw') add(`M${cx+4} ${ty+30}L${cx+7} ${ty+30}L${cx+16} ${ty-22}L${cx+13} ${ty-22}Z M${cx-tw-6} ${ty+4}a9 9 0 0 1 14 -8L${cx-tw+5} ${ty+4}Z`);
-        if (it.x === 'olive') add(`M${cx-12} ${ty+30}L${cx+12} ${ty-6}L${cx+13.5} ${ty-5}L${cx-10.5} ${ty+31}Z M${cx+2} ${ty+16}a5 5 0 1 0 0.1 0Z`);
-        if (it.x === 'lime') add(`M${cx+tw-14} ${ty+1}a13 13 0 0 1 22 -12L${cx+tw+4} ${ty+1}Z`);
-        if (it.x === 'cherry') add(`M${cx+6} ${ty-4}a5 5 0 1 0 0.1 0Z M${cx+8} ${ty-8}Q${cx+12} ${ty-20} ${cx+20} ${ty-24}L${cx+21} ${ty-23}Q${cx+13} ${ty-19} ${cx+9.5} ${ty-8}Z`);
-        if (it.x === 'ice') add(`M${cx-12} ${ty+6}L${cx+1} ${ty-6}L${cx+11} ${ty+4}L${cx-2} ${ty+14}Z`);
-        if (it.x === 'foam') add(`M${cx-tw} ${ty+2}q0 -9 8 -9q3 -6 10 -4q6 -6 13 0q9 -2 11 7q2 3 0 6Z`);
-        if (it.x === 'mug') add(`M${cx+tw-2} ${ty+12}q22 0 22 22q0 22 -22 22L${cx+tw-2} ${ty+47}q14 0 14 -13q0 -14 -14 -14Z M${cx-tw-1} ${ty+2}q0 -10 9 -9q5 -7 13 -2q8 -6 13 1q8 -3 9 10Z`);
-      }
-      // body
-      c.fillStyle = fillG; c.shadowColor = rim; c.shadowBlur = 0;
-      for (const [p, eo] of shapes) c.fill(p, eo ? 'evenodd' : 'nonzero');
-      // liquid tint
-      if (it.liq){ c.save(); c.clip(shapes[0][0]); c.globalAlpha = .26; c.fillStyle = it.liq[1]; c.fillRect(cx - 40, -it.liq[0], 80, it.liq[0] - 6); c.globalAlpha = .7; c.fillRect(cx - 40, -it.liq[0], 80, 1.2); c.restore(); }
-      // neon rim
-      c.lineWidth = 1.3 / sc; c.strokeStyle = rim; c.shadowBlur = 10 * dpr; c.lineJoin = 'round';
-      for (const [p] of shapes) c.stroke(p);
-      c.shadowBlur = 0;
-    };
-    for (let ox = 0; ox < len; ox += strip) lay.forEach(L => one(ox, L));
-    host.replaceChildren(cv);
-    host.style.setProperty('--strip', strip + 'px');
-    host.style.setProperty('--sp', (strip / 38).toFixed(1) + 's');
+    ITEMS.forEach((it, i) => { const d = dims(it); lay.push({it, i, cx: x + d.hw, sp: sprite(it, i, sc, dpr)}); x += d.hw*2 + gap + (it.tip ? d.h + 14 : 0); });
+    cv = document.createElement('canvas'); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx = cv.getContext('2d'); host.replaceChildren(cv);
+    S2 = {W, H, dpr, sc, lay, strip: x * sc, trig: W * .68};
+    frame(performance.now());
   };
-  draw();
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 200); });
+  const ease = p => p < 1 ? p * p : 1;
+  const frame = now => {
+    if (!S2) return;
+    const {W, H, dpr, sc, lay, strip, trig} = S2, k = sc * dpr;
+    const t = reduce.matches ? 0 : (now - t0) / 1000, pos = t * SPEED;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    const m0 = Math.floor(pos / strip);
+    for (let m = m0 - 1; m <= m0 + 1; m++) for (const L of lay) {
+      const gx = L.cx * sc + m * strip - pos; // screen x of the item's centre
+      if (gx < -260 || gx > W + 260) continue;
+      const {cv: im, ax, ay, d} = L.sp; const base = H - 3;
+      let ang = 0, lift = 0, ph = -1;
+      if (L.it.tip && !reduce.matches){ ph = (L.cx * sc + m * strip - trig) / SPEED; ph = t - ph; }
+      if (ph > 0){
+        const p = Math.min(1, ph / .5); ang = Math.PI / 2 * ease(p);
+        if (ph > .5) ang -= .09 * Math.exp(-(ph - .5) * 9) * Math.abs(Math.sin((ph - .5) * 20));
+        const pr = P[L.it.p]; lift = pr ? Math.max(0, ...pr.map(q => q[0] - d.bw)) * Math.sin(ang) : 0;
+      }
+      ctx.save();
+      const px = gx + d.bw * sc; // pivot: bottom right corner
+      ctx.translate(px, base - lift * sc); ctx.rotate(ang); ctx.translate(-px, -(base));
+      ctx.drawImage(im, gx - ax * sc, base - ay * sc, im.width / dpr, im.height / dpr);
+      ctx.restore();
+      if (ph > .32){ // spill: puddle out of the mouth plus a few droplets
+        const q = ph - .32, mouth = px + d.h * sc, len = 78 * sc * (1 - Math.exp(-q * 1.6)), col = L.sp.spill;
+        ctx.save(); ctx.globalAlpha = .75; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.ellipse(mouth + len * .45, base - 1, Math.max(2, len * .6), Math.max(1.5, 4.6 * sc * Math.min(1, q * 3)), 0, 0, Math.PI * 2); ctx.fill();
+        if (q < 1.1){ ctx.globalAlpha = .85;
+          for (let j = 0; j < 5; j++){ const tt = q - j * .05; if (tt <= 0) continue; const vx = (40 + j * 22) * sc, vy = (60 - j * 6) * sc;
+            const dx = mouth + vx * tt, dy = base - (d.bw * sc) - vy * tt + 240 * sc * tt * tt; if (dy > base) continue;
+            ctx.beginPath(); ctx.arc(dx, dy, (2.4 - j * .25) * sc, 0, Math.PI * 2); ctx.fill(); } }
+        ctx.restore();
+      }
+    }
+    if (run && !reduce.matches) raf = requestAnimationFrame(frame);
+  };
+  const start = () => { if (run) return; run = true; raf = requestAnimationFrame(frame); };
+  const stop = () => { run = false; cancelAnimationFrame(raf); };
+  if (host){
+    new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? start() : stop())).observe(host);
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
+    reduce.addEventListener?.('change', () => { stop(); start(); });
+    if (/^data:image\//.test(crestUrl)){ const im = new Image(); im.onload = () => { crestImg = im; build(); }; im.onerror = build; im.src = crestUrl; } else build();
+    document.fonts?.ready.then(() => build());
+  }
 }
 /* crowd: silhouettes traced from posed 3D figures, seen from behind facing the stage */
 {
