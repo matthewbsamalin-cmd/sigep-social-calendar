@@ -969,7 +969,7 @@ addEventListener('resize', hidePop);
     ITEMS.forEach((it, i) => { const d = dims(it); lay.push({it, i, cx: x + d.hw, sp: sprite(it, i, sc, dpr)}); x += d.hw*2 + gap + (it.tip ? d.h + 14 : 0); });
     cv = document.createElement('canvas'); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx = cv.getContext('2d'); host.replaceChildren(cv);
-    S2 = {W, H, dpr, sc, lay, strip: x * sc, trig: W * .68};
+    S2 = {W, H, dpr, sc, lay, strip: x * sc, trig: W - Math.min(240, W * .16)};
     frame(performance.now());
   };
   const ease = p => p < 1 ? p * p : 1;
@@ -977,7 +977,7 @@ addEventListener('resize', hidePop);
     if (!S2) return;
     const {W, H, dpr, sc, lay, strip, trig} = S2, k = sc * dpr;
     const t = reduce.matches ? 0 : (now - t0) / 1000, pos = t * SPEED;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const m0 = Math.floor(pos / strip);
     for (let m = m0 - 1; m <= m0 + 1; m++) for (const L of lay) {
       const gx = L.cx * sc + m * strip - pos; // screen x of the item's centre
@@ -1014,6 +1014,7 @@ addEventListener('resize', hidePop);
     new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? start() : stop())).observe(host);
     let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
     reduce.addEventListener?.('change', () => { stop(); start(); });
+    const watchDpr = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => { build(); watchDpr(); }, {once:true}); watchDpr();
     if (/^data:image\//.test(crestUrl)){ const im = new Image(); im.onload = () => { crestImg = im; build(); }; im.onerror = build; im.src = crestUrl; } else build();
     document.fonts?.ready.then(() => build());
   }
